@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenLearn — AI-Powered Learning Assistant</title>
+    <meta name="description" content="ZenLearn uses RAG to generate personalized study plans, answer questions from your notes, and track your learning progress.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar glass-panel">
+            <div class="logo-area">
+                <div class="logo-icon"><i class="fa-solid fa-seedling"></i></div>
+                <h1>ZenLearn</h1>
+            </div>
+
+            <div class="status-panel">
+                <h3>System Status</h3>
+                <div class="status-item">
+                    <span class="status-dot" id="api-status-dot"></span>
+                    <span id="api-status-text">Checking connection...</span>
+                </div>
+                <div class="status-item">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Index: <strong id="index-status">Checking...</strong></span>
+                </div>
+            </div>
+
+            <div class="upload-panel">
+                <h3>Knowledge Base</h3>
+                <p>Upload your notes (PDF, TXT, MD)</p>
+                
+                <form id="upload-form" class="upload-form">
+                    <label for="file-upload" class="file-upload-label">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span id="file-name-display">Choose a file...</span>
+                    </label>
+                    <input id="file-upload" type="file" name="file" accept=".pdf,.txt,.md" />
+                    
+                    <button type="submit" id="upload-btn" class="btn primary-btn" disabled>
+                        <i class="fa-solid fa-upload"></i> Upload & Process
+                    </button>
+                </form>
+
+                <div id="upload-status" class="status-message"></div>
+
+                <div class="uploaded-files-section">
+                    <h4>Documents in Index</h4>
+                    <ul id="uploaded-files-list" class="file-list">
+                        <li class="empty-list">No documents uploaded yet.</li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Tabs -->
+            <div class="tabs-container glass-panel">
+                <button class="tab-btn active" data-tab="plan-tab">
+                    <i class="fa-solid fa-map"></i> Study Plan
+                </button>
+                <button class="tab-btn" data-tab="chat-tab">
+                    <i class="fa-solid fa-comments"></i> Ask Assistant
+                </button>
+                <button class="tab-btn" data-tab="progress-tab">
+                    <i class="fa-solid fa-chart-line"></i> Progress
+                </button>
+            </div>
+
+            <div class="tab-content-area">
+                <!-- Study Plan Tab -->
+                <section id="plan-tab" class="tab-pane active glass-panel">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-bullseye"></i> Generate a Study Plan</h2>
+                        <p>Tell the assistant what you want to learn and for how long, based on your notes.</p>
+                    </div>
+
+                    <form id="plan-form" class="input-form">
+                        <div class="form-group">
+                            <label for="goal-input">Learning Goal</label>
+                            <input type="text" id="goal-input" placeholder="e.g., Master backpropagation in neural networks" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="duration-input">Duration</label>
+                            <input type="text" id="duration-input" placeholder="e.g., 2 weeks" required>
+                        </div>
+                        <button type="submit" class="btn primary-btn" id="generate-plan-btn">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Plan
+                        </button>
+                    </form>
+
+                    <div id="plan-loading" class="loading-indicator hidden">
+                        <div class="spinner"></div>
+                        <span>Crafting your personalized study plan...</span>
+                    </div>
+
+                    <div id="plan-result-container" class="result-container hidden">
+                        <div class="result-header">
+                            <h3>Your Study Plan</h3>
+                            <button class="btn secondary-btn small-btn" id="save-plan-btn" title="Save plan to progress tracker">
+                                <i class="fa-solid fa-bookmark"></i> Save to Progress
+                            </button>
+                        </div>
+                        <div id="plan-content" class="markdown-content"></div>
+                    </div>
+                </section>
+
+                <!-- Chat Tab -->
+                <section id="chat-tab" class="tab-pane glass-panel">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-robot"></i> Chat with your Notes</h2>
+                        <p>Ask specific questions about the documents you've uploaded.</p>
+                    </div>
+
+                    <div id="chat-history" class="chat-history">
+                        <div class="chat-message bot-message welcome-msg">
+                            <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div class="msg-content">Hello! I'm your ZenLearn assistant. Upload some notes and ask me anything about them!</div>
+                        </div>
+                    </div>
+
+                    <form id="chat-form" class="chat-input-area">
+                        <input type="text" id="chat-input" placeholder="Ask a question about your notes..." required>
+                        <button type="submit" class="btn primary-btn icon-btn" id="send-chat-btn" title="Send message">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Progress Tab -->
+                <section id="progress-tab" class="tab-pane glass-panel">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-chart-line"></i> Learning Progress</h2>
+                        <p>Track your study goals, check off completed topics, and monitor your learning journey.</p>
+                    </div>
+
+                    <!-- Stats Overview -->
+                    <div class="progress-stats" id="progress-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-bullseye"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-total-goals">0</span>
+                                <span class="stat-label">Goals</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-total-tasks">0</span>
+                                <span class="stat-label">Total Tasks</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon completed"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-completed-tasks">0</span>
+                                <span class="stat-label">Completed</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon streak"><i class="fa-solid fa-fire"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="stat-completion-pct">0%</span>
+                                <span class="stat-label">Overall</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Overall -->
+                    <div class="overall-progress-bar-container" id="overall-progress-container">
+                        <div class="overall-progress-label">
+                            <span>Overall Progress</span>
+                            <span id="overall-pct-text">0%</span>
+                        </div>
+                        <div class="overall-progress-track">
+                            <div class="overall-progress-fill" id="overall-progress-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Saved Goals List -->
+                    <div id="progress-goals-container" class="progress-goals-container">
+                        <div class="empty-progress" id="empty-progress">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <p>No study plans saved yet.</p>
+                            <p class="sub-hint">Generate a study plan and click <strong>"Save to Progress"</strong> to start tracking!</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
